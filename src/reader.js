@@ -14,12 +14,16 @@ class ChunkCache {
   }
 }
 
+// Header and seek index sit at the two ends of a file and are needed on every seek: keep them apart
+// from playback data so streaming never evicts them.
+const isMeta = (i, size) => i < 4 || i >= Math.floor((size - 1) / CHUNK) - 11;
+
 // Yields bytes [start, end] inclusive. file = { key, size, fetch(offset, limit) }
 async function* readRange(cache, file, start, end, parallel) {
   const first = Math.floor(start / CHUNK), last = Math.floor(end / CHUNK);
-  const get = i => cache.get(`${file.key}:${i}`, () => file.fetch(i * CHUNK, CHUNK));
+  const get = i => (cache.meta && isMeta(i, file.size) ? cache.meta : cache).get(`${file.key}:${i}`, () => file.fetch(i * CHUNK, CHUNK));
   const queue = [];
-  let next = first, window = 1; // ramp up: short probe reads stay cheap
+  let next = first, window = Math.min(2, parallel); // ramp up: short probe reads stay cheap
   for (let i = first; i <= last; i++) {
     while (next <= last && queue.length < window) {
       const p = get(next++); p.catch(() => {}); queue.push(p);

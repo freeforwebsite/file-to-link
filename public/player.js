@@ -33,6 +33,15 @@ const vlcUrl = () => /Android/i.test(navigator.userAgent)
   ? `intent://${location.host}/dl/${base}#Intent;scheme=${location.protocol.slice(0, -1)};package=org.videolan.vlc;type=video/*;end`
   : `vlc://${dlUrl}`;
 
+// keep the last frame on screen while the next position loads
+function freeze() {
+  if (!v.videoWidth || v.readyState < 2) return;
+  try {
+    const c = Object.assign(document.createElement('canvas'), { width: v.videoWidth, height: v.videoHeight });
+    c.getContext('2d').drawImage(v, 0, 0); v.poster = c.toDataURL('image/jpeg', 0.7);
+  } catch {}
+}
+
 // ---- source loading ----
 async function load(t, play = wantPlay) {
   const seq = ++loadSeq;
@@ -44,7 +53,7 @@ async function load(t, play = wantPlay) {
     const apply = () => { v.currentTime = t; pending = null; };
     v.readyState ? apply() : v.addEventListener('loadedmetadata', apply, { once: true });
   } else {
-    v.pause(); v.removeAttribute('src'); v.load();
+    freeze(); v.pause(); v.removeAttribute('src'); v.load();
     let start = t;
     if (t > 0.5) {
       try { start = (await (await fetch(`/api/seek/${base}?t=${t.toFixed(2)}`)).json()).start ?? t; } catch {}
@@ -65,7 +74,7 @@ function seek(t) {
   if (pending === null && (info.direct || (has(v.buffered) && has(v.seekable)))) v.currentTime = local;
   else {
     pending = t; paint(); $('spin').hidden = false;
-    clearTimeout(seek.timer); seek.timer = setTimeout(() => load(t), 350);
+    clearTimeout(seek.timer); seek.timer = setTimeout(() => load(t), 150);
   }
 }
 const toggle = () => { if (!info) return; if (v.paused) { wantPlay = true; v.error || !v.src ? load(position()) : v.play().catch(() => {}); } else { wantPlay = false; v.pause(); } };

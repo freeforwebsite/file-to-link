@@ -4,12 +4,15 @@ const { pipeline, Readable } = require('stream');
 const { verify, sign } = require('./config');
 const { ChunkCache, readRange } = require('./reader');
 const media = require('./media');
+const mkv = require('./mkv');
 
 // source.getFile(id) -> { key, name, size, mime, fetch(offset, limit) } | null
 function createApp(source, config) {
   const app = express();
   const cache = new ChunkCache(config.cacheMB * 1024 * 1024);
+  cache.meta = new ChunkCache(24 * 1024 * 1024);
   const probes = new Map();
+  const indexes = new Map();
   const active = new Map(); // viewer id -> ffmpeg process
   const localKey = sign(config.secret, 'local');
   const localUrl = id => `http://127.0.0.1:${app.locals.port || config.port}/dl/${id}/${sign(config.secret, id)}?k=${localKey}`;
@@ -43,6 +46,21 @@ function createApp(source, config) {
     return probes.get(file.key);
   };
 
+  const readBytes = async (file, start, length) => {
+    const parts = [];
+    for await (const b of readRange(cache, file, start, start + length - 1, 4)) parts.push(b);
+    return Buffer.concat(parts);
+  };
+  const getIndex = file => {
+    if (!/\.(mkv|webm|mka)$/i.test(file.name) && !/matroska|webm/.test(file.mime)) return Promise.resolve(null);
+    if (!indexes.has(file.key)) {
+      indexes.set(file.key, mkv.keyframes((s, n) => readBytes(file, s, n), file.size)
+        .catch(e => { console.error('index', e.message); return null; }));
+      if (indexes.size > 200) indexes.delete(indexes.keys().next().value);
+    }
+    return indexes.get(file.key);
+  };
+
   app.get('/watch/:id/:sig', withFile(async (req, res) =>
     res.sendFile(path.join(__dirname, '..', 'public', 'player.html'))));
 
@@ -72,13 +90,17 @@ function createApp(source, config) {
 
   app.get('/api/info/:id/:sig', withFile(async (req, res, file, id) => {
     const info = await getInfo(id, file);
+    getIndex(file); // warm up so the first seek is instant
     res.json({ name: file.name, size: file.size, ...info });
   }));
 
   app.get('/api/seek/:id/:sig', withFile(async (req, res, file, id) => {
     const info = await getInfo(id, file);
     const t = Math.max(0, Math.min(Number(req.query.t) || 0, Math.max(0, info.duration - 2)));
-    res.json({ start: await media.keyframeBefore(localUrl(id), info, t) });
+    const index = info.video && t > 0 ? await getIndex(file) : null;
+    const start = index ? Math.max(0, Math.min(t, mkv.before(index, t + info.startTime + 0.001) - info.startTime))
+      : await media.keyframeBefore(localUrl(id), info, t);
+    res.json({ start, indexed: !!index });
   }));
 
   const runFfmpeg = (req, res, args, type, viewer) => {

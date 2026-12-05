@@ -46,7 +46,8 @@ async function keyframeBefore(url, info, t) {
 
 function playArgs(url, info, audioIdx, start) {
   const a = info.audio[audioIdx];
-  const args = ['-hide_banner', '-loglevel', 'error', '-nostdin', '-probesize', '5M', '-analyzeduration', '5M'];
+  // small probe: ffprobe already described the file, so start output as early as possible
+  const args = ['-hide_banner', '-loglevel', 'error', '-nostdin', '-probesize', '1M', '-analyzeduration', '500000'];
   // +0.2s: FFmpeg seeks ~0.13s early on B-frame files and would land one keyframe back
   if (start > 0) args.push('-noaccurate_seek', '-ss', (start + 0.2).toFixed(3));
   args.push('-i', url);
@@ -59,7 +60,7 @@ function playArgs(url, info, audioIdx, start) {
   }
   args.push('-sn', '-dn', '-map_metadata', '-1', '-map_chapters', '-1', '-avoid_negative_ts', 'make_zero',
     '-max_muxing_queue_size', '1024', '-f', 'mp4',
-    '-movflags', 'frag_keyframe+empty_moov+default_base_moof', '-frag_duration', '2000000', 'pipe:1');
+    '-movflags', 'frag_keyframe+empty_moov+default_base_moof', '-frag_duration', '500000', '-flush_packets', '1', 'pipe:1');
   return args;
 }
 
