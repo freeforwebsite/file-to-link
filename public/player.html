@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Player</title><link rel="stylesheet" href="/static/player.css">
+</head><body>
+<main id="app">
+  <div id="stage">
+    <video id="v" playsinline preload="auto"></video>
+    <div id="subs"></div>
+    <div id="gesture"></div>
+    <div id="spin" class="spin"></div>
+    <div id="toast"></div>
+    <div id="msg" hidden></div>
+    <div id="ui">
+      <header><div id="title">Loading…</div><button id="lock" aria-label="Lock controls">🔓</button></header>
+      <div id="center">
+        <button id="back" aria-label="Back 10 seconds">−10</button>
+        <button id="big" aria-label="Play or pause">▶</button>
+        <button id="fwd" aria-label="Forward 10 seconds">+10</button>
+      </div>
+      <footer>
+        <div id="bar"><div id="track"><i id="buf"></i><i id="done"></i></div><b id="knob"></b><span id="tip"></span></div>
+        <div class="row">
+          <button id="play" aria-label="Play or pause">▶</button>
+          <button id="mute" aria-label="Mute">🔊</button>
+          <input id="vol" type="range" min="0" max="3" step="0.05" value="1" aria-label="Volume up to 300 percent">
+          <span id="time">0:00 / 0:00</span>
+          <span class="grow"></span>
+          <button data-menu="audio">🎧 Audio</button>
+          <button data-menu="cc">CC</button>
+          <button data-menu="more" aria-label="Settings">⚙</button>
+          <button id="pip" aria-label="Picture in picture">⧉</button>
+          <button id="full" aria-label="Fullscreen">⛶</button>
+        </div>
+      </footer>
+    </div>
+    <button id="unlock" hidden>🔒 Tap to unlock</button>
+    <div id="menu" hidden></div>
+    <input id="subfile" type="file" accept=".srt,.vtt" hidden>
+  </div>
+</main>
+<script src="/static/player.js"></script>
+</body></html>

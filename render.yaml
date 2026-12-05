@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: tgstream
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: API_ID
+        sync: false
+      - key: API_HASH
+        sync: false
+      - key: BOT_TOKEN
+        sync: false
+      - key: ALLOWED_USERS
+        sync: false
+      - key: SESSION
+        sync: false
+      - key: SECRET
+        generateValue: true
