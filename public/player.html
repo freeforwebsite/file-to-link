@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
 <title>Player</title><link rel="stylesheet" href="/static/player.css">
 </head><body>
 <main id="app">
@@ -12,32 +13,43 @@
     <div id="toast"></div>
     <div id="msg" hidden></div>
     <div id="ui">
-      <header><div id="title">Loading…</div><button id="lock" aria-label="Lock controls">🔓</button></header>
+      <header><div id="fstitle"></div><button id="lock"  aria-label="Lock controls" title="Lock controls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.500-2"/></svg></button></header>
       <div id="center">
-        <button id="back" aria-label="Back 10 seconds">−10</button>
-        <button id="big" aria-label="Play or pause">▶</button>
-        <button id="fwd" aria-label="Forward 10 seconds">+10</button>
+        <button id="back" class="side"  aria-label="Back 10 seconds" title="Back 10 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.5-5.4"/><path d="M7 3v4h4"/><text x="12" y="15" font-size="7" text-anchor="middle" fill="currentColor" stroke="none">10</text></svg></button>
+        <button id="big"  aria-label="Play or pause" title="Play or pause"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+        <button id="fwd" class="side"  aria-label="Forward 10 seconds" title="Forward 10 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.5-5.4"/><path d="M17 3v4h-4"/><text x="12" y="15" font-size="7" text-anchor="middle" fill="currentColor" stroke="none">10</text></svg></button>
       </div>
       <footer>
         <div id="bar"><div id="track"><i id="buf"></i><i id="done"></i></div><b id="knob"></b><span id="tip"></span></div>
         <div class="row">
-          <button id="play" aria-label="Play or pause">▶</button>
-          <button id="mute" aria-label="Mute">🔊</button>
-          <input id="vol" type="range" min="0" max="3" step="0.05" value="1" aria-label="Volume up to 300 percent">
+          <button id="play"  aria-label="Play or pause" title="Play or pause"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+          <button id="back2" class="wide"  aria-label="Back 10 seconds" title="Back 10 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.5-5.4"/><path d="M7 3v4h4"/><text x="12" y="15" font-size="7" text-anchor="middle" fill="currentColor" stroke="none">10</text></svg></button>
+          <button id="fwd2" class="wide"  aria-label="Forward 10 seconds" title="Forward 10 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.5-5.4"/><path d="M17 3v4h-4"/><text x="12" y="15" font-size="7" text-anchor="middle" fill="currentColor" stroke="none">10</text></svg></button>
+          <button id="mute" class="wide"  aria-label="Mute" title="Mute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.500-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button>
+          <input id="vol" class="wide" type="range" min="0" max="3" step="0.05" value="1" aria-label="Volume up to 300 percent">
           <span id="time">0:00 / 0:00</span>
           <span class="grow"></span>
-          <button data-menu="audio">🎧 Audio</button>
-          <button data-menu="cc">CC</button>
-          <button data-menu="more" aria-label="Settings">⚙</button>
-          <button id="pip" aria-label="Picture in picture">⧉</button>
-          <button id="full" aria-label="Fullscreen">⛶</button>
+          <button data-menu="audio" aria-label="Audio track" title="Audio track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button>
+          <button data-menu="cc" aria-label="Subtitles" title="Subtitles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 10.500a2 2 0 1 0 0 3M17 10.500a2 2 0 1 0 0 3"/></svg></button>
+          <button data-menu="more" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+          <button id="pip" class="wide"  aria-label="Picture in picture" title="Picture in picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.500"/><rect x="12" y="12" width="6" height="4" rx="1" fill="currentColor"/></svg></button>
+          <button id="full"  aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/></svg></button>
         </div>
       </footer>
     </div>
-    <button id="unlock" hidden>🔒 Tap to unlock</button>
+    <button id="unlock" hidden>Tap to unlock</button>
     <div id="menu" hidden></div>
     <input id="subfile" type="file" accept=".srt,.vtt" hidden>
   </div>
+  <section id="info">
+    <h1 id="title">Loading…</h1>
+    <div id="tags"></div>
+    <div id="actions">
+      <a id="dl" class="primary">Download</a>
+      <a id="vlc">Open in VLC</a>
+      <button id="copy">Copy link</button>
+    </div>
+  </section>
 </main>
 <script src="/static/player.js"></script>
 </body></html>

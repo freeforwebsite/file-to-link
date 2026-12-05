@@ -5,6 +5,13 @@ const [, , id, sig] = location.pathname.split('/');
 const base = `${id}/${sig}`;
 const viewer = Math.random().toString(36).slice(2, 12);
 const dlUrl = `${location.origin}/dl/${base}`;
+const ICON = {
+  play: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>',
+  vol: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.500-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>',
+  mute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.500-3.500H4z"/><path d="M16 10l4 4M20 10l-4 4"/></svg>',
+};
+const setIcon = (el, name) => { el.innerHTML = ICON[name]; };
 const LANG = { tam: 'Tamil', eng: 'English', hin: 'Hindi', tel: 'Telugu', mal: 'Malayalam', kan: 'Kannada', jpn: 'Japanese', kor: 'Korean', spa: 'Spanish', fre: 'French', fra: 'French', ger: 'German', deu: 'German', chi: 'Chinese', zho: 'Chinese', ben: 'Bengali', mar: 'Marathi' };
 
 const store = {
@@ -151,7 +158,7 @@ function setVolume(x) {
     try { gainCtx = new (window.AudioContext || window.webkitAudioContext)(); gain = gainCtx.createGain(); gainCtx.createMediaElementSource(v).connect(gain); gain.connect(gainCtx.destination); } catch { gain = null; }
   }
   v.volume = Math.min(1, volume); if (gain) { gain.gain.value = Math.max(1, volume); gainCtx.resume(); }
-  v.muted = false; $('mute').textContent = volume ? '🔊' : '🔇';
+  v.muted = false; setIcon($('mute'), volume ? 'vol' : 'mute');
 }
 
 // ---- menus ----
@@ -208,8 +215,9 @@ function show() {
 $('play').onclick = $('big').onclick = toggle;
 $('back').onclick = () => { seek(position() - 10); show(); };
 $('fwd').onclick = () => { seek(position() + 10); show(); };
+$('back2').onclick = $('back').onclick; $('fwd2').onclick = $('fwd').onclick;
 $('vol').oninput = e => setVolume(+e.target.value);
-$('mute').onclick = () => { v.muted = !v.muted; $('mute').textContent = v.muted ? '🔇' : '🔊'; };
+$('mute').onclick = () => { v.muted = !v.muted; setIcon($('mute'), v.muted ? 'mute' : 'vol'); };
 $('lock').onclick = () => { closeMenu(); stage.classList.add('locked'); $('unlock').hidden = false; };
 $('unlock').onclick = () => { stage.classList.remove('locked'); $('unlock').hidden = true; show(); };
 $('pip').onclick = () => document.pictureInPictureElement ? document.exitPictureInPicture() : v.requestPictureInPicture?.().catch(() => toast('Not available'));
@@ -274,7 +282,7 @@ document.addEventListener('keydown', e => {
 });
 
 // ---- video events ----
-const icons = () => $('play').textContent = $('big').textContent = v.paused ? '▶' : '❚❚';
+const icons = () => { const n = v.paused ? 'play' : 'pause'; setIcon($('play'), n); setIcon($('big'), n); stage.classList.toggle('paused', v.paused); };
 v.onplay = () => { icons(); show(); }; v.onpause = () => { icons(); show(); };
 v.onwaiting = () => $('spin').hidden = false;
 v.onplaying = () => { $('spin').hidden = true; $('msg').hidden = true; };
@@ -287,6 +295,22 @@ v.onprogress = () => { if (!dragging) paint(); };
 v.onerror = () => { if (v.getAttribute('src')) recover(); };
 v.onended = () => { if (duration() - position() > 15) recover(); else { wantPlay = false; store.set('t' + id, 0); show(); } };
 
+// details under the player
+function describe() {
+  const q = info.video && (info.video.width >= 3800 ? '4K' : info.video.width >= 1900 ? '1080p' : info.video.width >= 1200 ? '720p' : `${info.video.height}p`);
+  const size = info.size > 1e9 ? `${(info.size / 2 ** 30).toFixed(2)} GB` : `${(info.size / 2 ** 20).toFixed(0)} MB`;
+  const tags = [q, info.video?.codec.toUpperCase(), info.duration && clock(info.duration), size,
+    info.audio.length && `${info.audio.length} audio track${info.audio.length > 1 ? 's' : ''}`].filter(Boolean);
+  $('tags').replaceChildren(...tags.map(t => Object.assign(document.createElement('span'), { textContent: t })));
+}
+$('dl').href = dlUrl + '?download';
+$('vlc').href = vlcUrl();
+$('copy').onclick = () => {
+  const done = t => { $('copy').textContent = t; setTimeout(() => $('copy').textContent = 'Copy link', 1500); };
+  navigator.clipboard ? navigator.clipboard.writeText(location.href).then(() => done('Copied'), () => done('Copy failed')) : done('Copy failed');
+};
+document.addEventListener('fullscreenchange', () => { stage.classList.toggle('fs', !!document.fullscreenElement); closeMenu(); });
+
 async function init() {
   try {
     $('spin').hidden = false;
@@ -294,7 +318,8 @@ async function init() {
     const data = await r.json();
     if (!r.ok) throw new Error(data.error);
     info = data;
-    document.title = $('title').textContent = info.name;
+    document.title = $('title').textContent = $('fstitle').textContent = info.name;
+    describe();
     const def = Math.max(0, info.audio.findIndex(a => a.default));
     audio = store.get('a' + id, def); if (!info.audio[audio]) audio = 0;
     setVolume(Math.min(1, volume));
